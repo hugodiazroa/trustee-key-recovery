@@ -17,6 +17,8 @@ Usage:
     python3 PGP.py                      # run everything
     python3 PGP.py --scenario recovery  # setup + normal recovery only
     python3 PGP.py --scenario adv1|adv2|adv3
+    python3 PGP.py --brief              # shorten long blocks (keys, ciphertexts)
+    python3 PGP.py --json [FILE]        # write a JSON file instead (default data/pgp.json)
 
 Layout of the protocol (see the task statement):
     C_A = Enc_K1( Enc_{K2,K3}(mk) )      C_B = Enc_K2( Enc_K3(mk) )
@@ -43,8 +45,9 @@ import tempfile
 import time
 import uuid
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Callable, Optional
 
 
@@ -56,26 +59,120 @@ WIDTH = 78
 BRIEF = False  # --brief: shorten long blocks (keys, ciphertexts) to a few lines
 
 
-def banner(title: str) -> None:
+class Recorder:
+    """Builds the --json document: what the terminal shows, as a tree of
+    sections > steps > substeps whose children are messages, values and checks.
+    Values are kept raw and complete (never wrapped or shortened)."""
+
+    _RANK = {"section": 0, "step": 1, "substep": 2}
+    _ARMOR = {"-----BEGIN PGP PUBLIC KEY BLOCK-----": "pgp-public-key",
+              "-----BEGIN PGP PRIVATE KEY BLOCK-----": "pgp-private-key",
+              "-----BEGIN PGP MESSAGE-----": "pgp-message"}
+
+    def __init__(self) -> None:
+        self.sections: list[dict] = []
+        self.checks: list[dict] = []
+        self._path: list[dict] = []  # the open section / step / substep
+
+    def close(self, level: str) -> None:
+        """Close the open node of this level, and everything inside it."""
+        while self._path and self._RANK[self._path[-1]["type"]] >= self._RANK[level]:
+            self._path.pop()
+
+    def open(self, level: str, title: str, **extra: str) -> None:
+        self.close(level)
+        node = {"type": level, **extra, "title": " ".join(title.split()), "children": []}
+        (self._path[-1]["children"] if self._path else self.sections).append(node)
+        self._path.append(node)
+
+    def _add(self, node: dict) -> None:
+        self._path[-1]["children"].append(node)
+
+    @staticmethod
+    def _server_tag(text: str) -> tuple[str, bool]:
+        """Turn the "[SERVER]" prefix of the terminal output into a flag."""
+        return text.removeprefix("[SERVER] ").removeprefix("<- "), text.startswith("[SERVER] ")
+
+    def message(self, status: str, text: str) -> None:
+        # Undo the terminal's line breaks and column alignment.
+        text, server = self._server_tag(" ".join(text.split()).replace(" : ", ": "))
+        self._add({"type": "message", "status": status, "text": text, "posted_to_server": server})
+
+    def value(self, label: str, kind: str, value: object, note: str) -> None:
+        label, server = self._server_tag(label)
+        if kind == "text":
+            kind = self._ARMOR.get(str(value).split("\n", 1)[0].strip(), kind)
+        self._add({"type": "value", "label": label, "kind": kind, "note": note,
+                   "posted_to_server": server,
+                   "value": json.loads(json.dumps(value))})  # a snapshot: callers may change it later
+
+    def check(self, description: str, passed: bool) -> None:
+        self.close("substep")  # a check is about the whole step
+        self._add({"type": "check", "description": description, "passed": passed})
+        self.checks.append({"section": self._path[0]["id"],
+                            "step": self._path[1]["title"] if len(self._path) > 1 else None,
+                            "description": description, "passed": passed})
+
+    def document(self, simulation: str, title: str, scenario: str) -> dict:
+        passed = sum(c["passed"] for c in self.checks)
+        return {
+            "schema_version": 1,
+            "simulation": simulation,
+            "title": title,
+            "scenario": scenario,
+            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "summary": {"total": len(self.checks), "passed": passed,
+                        "failed": len(self.checks) - passed, "checks": self.checks},
+            "sections": self.sections,
+        }
+
+
+RECORD = Recorder()
+
+# <repository>/data, whatever folder the script is run from.
+DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+
+
+def json_path(name: str) -> str:
+    """A plain file name goes in DATA_DIR; a path with a folder is used as it is."""
+    return name if os.path.dirname(name) else os.path.join(DATA_DIR, name)
+
+
+def banner(title: str, section_id: str = "") -> None:
+    """Start a section. Without an ID (the summary) it is not recorded."""
+    if section_id:
+        RECORD.open("section", title, id=section_id)
     print("\n\n" + "#" * WIDTH)
     print(f"#  {title}")
     print("#" * WIDTH)
 
 
 def step(msg: str) -> None:
+    RECORD.open("step", msg)
     print(f"\n\n{msg}\n" + "=" * min(len(msg), WIDTH))
 
 
 def substep(msg: str) -> None:
+    RECORD.open("substep", msg)
     print(f"\n  {msg}\n  " + "-" * min(len(msg), WIDTH - 2))
 
 
+def _message(status: str, msg: str, depth: int, tag: str = "") -> None:
+    RECORD.message(status, msg)
+    for line in (tag + msg).split("\n"):
+        print("   " * depth + line)
+
+
 def info(msg: str, depth: int = 1) -> None:
-    print("   " * depth + msg)
+    """One message; a newline only breaks the line in the terminal."""
+    _message("info", msg, depth)
 
 
-def block(label: str, text: str, depth: int = 1, note: str = "") -> None:
-    """Print a multi-line value (key, ciphertext, plaintext) inside a frame."""
+def block(label: str, text: str, depth: int = 1, note: str = "",
+          kind: str = "text", value: object = None) -> None:
+    """Print a multi-line value (key, ciphertext, plaintext) inside a frame.
+    `kind` and `value` are what --json records, if not just `text`."""
+    RECORD.value(label, kind, text if value is None else value, note)
     pad = "   " * depth
     room = WIDTH - len(pad) - 2
     lines = [l[i:i + room] for l in text.rstrip("\n").splitlines() for i in range(0, max(len(l), 1), room)]
@@ -97,12 +194,17 @@ def wrap(text: str, n: int = 64) -> str:
 
 def show_bytes(label: str, data: bytes, depth: int = 1) -> None:
     """Binary data (OpenPGP messages, keys) shown as wrapped base64."""
-    block(label, wrap(b64(data)), depth, f"{len(data)} bytes, base64")
+    block(label, wrap(b64(data)), depth, f"{len(data)} bytes, base64",
+          kind="base64", value=b64(data))
 
 
 def show_text(label: str, data: bytes | str, depth: int = 1) -> None:
     text = data.decode(errors="replace") if isinstance(data, bytes) else data
     block(label, text, depth)
+
+
+def show_json(label: str, value: object, depth: int = 1) -> None:
+    block(label, json.dumps(value, indent=2), depth, kind="json", value=value)
 
 
 def show_package(label: str, pkg: dict, depth: int = 1) -> None:
@@ -119,19 +221,19 @@ def show_package(label: str, pkg: dict, depth: int = 1) -> None:
         lines += ["  " + l for l in wrap(ct).splitlines()]
     lines.append("recovery_key :")
     lines += ["  " + l for l in str(pkg.get("recovery_key")).splitlines()]
-    block(label, "\n".join(lines), depth)
+    block(label, "\n".join(lines), depth, kind="package", value=pkg)
 
 
 def ok(msg: str, depth: int = 1) -> None:
-    info(f"[ OK ] {msg}", depth)
+    _message("ok", msg, depth, "[ OK ] ")
 
 
 def bad(msg: str, depth: int = 1) -> None:
-    info(f"[FAIL] {msg}", depth)
+    _message("fail", msg, depth, "[FAIL] ")
 
 
 def rejected(msg: str, depth: int = 1) -> None:
-    info(f"[REJECTED] {msg}", depth)
+    _message("rejected", msg, depth, "[REJECTED] ")
 
 
 def short_fpr(fpr: str) -> str:
@@ -144,6 +246,7 @@ CHECKS: list[tuple[str, bool]] = []
 def expect(description: str, condition: bool) -> None:
     """Record a property the simulation is supposed to demonstrate."""
     CHECKS.append((description, bool(condition)))
+    RECORD.check(description, bool(condition))
     marker = "CHECK PASSED" if condition else "CHECK FAILED"
     print(f"\n   >> {marker}: {description}")
 
@@ -382,7 +485,7 @@ class Server:
             print()
             info("[SERVER] <- POST backup record")
             block("[SERVER] backup ID", record.backup_id, depth=2)
-            block("[SERVER] commitment", record.commitment, depth=2, note="SHA-256, hex")
+            block("[SERVER] commitment", record.commitment, depth=2, note="SHA-256, hex", kind="hex")
             show_bytes("[SERVER] encrypted backup", record.encrypted_backup, depth=2)
 
     def publish_package(self, backup_id: str, contact: str, blob: bytes) -> None:
@@ -395,7 +498,7 @@ class Server:
     def dump(self, backup_id: str) -> None:
         rec = self.records[backup_id]
         block("backup ID", rec.backup_id)
-        block("commitment", rec.commitment, note="SHA-256, hex")
+        block("commitment", rec.commitment, note="SHA-256, hex", kind="hex")
         show_bytes("encrypted backup", rec.encrypted_backup)
         for name, blob in rec.packages.items():
             show_bytes(f"package for {name}", blob)
@@ -535,11 +638,11 @@ def setup(server: Server, contacts: list[Contact], backup_plaintext: bytes,
     commitment = commit(backup_id, master_key)
     if verbose:
         say(f"backup ID : {backup_id}")
-        block("master key mk", master_key.hex(), note="256 random bits, hex")
-        block("commitment = SHA-256(domain || backup ID || mk)", commitment, note="hex")
+        block("master key mk", master_key.hex(), note="256 random bits, hex", kind="hex")
+        block("commitment = SHA-256(domain || backup ID || mk)", commitment, note="hex", kind="hex")
         show_text("backup plaintext", backup_plaintext)
-        show_text("envelope that gets encrypted with mk (JSON: backup ID + base64 data)",
-                  json.dumps(json.loads(envelope), indent=2))
+        show_json("envelope that gets encrypted with mk (JSON: backup ID + base64 data)",
+                  json.loads(envelope))
         print()
         say("the envelope is encrypted (OpenPGP, AES-256, key mk) and posted:")
     server.store_backup(BackupRecord(backup_id, encrypted_backup, commitment))
@@ -712,7 +815,8 @@ class RecoveryClient:
             except (GPGError, ValueError) as e:
                 rejected(f"reply from {sender}: cannot be decrypted/parsed ({e})")
                 continue
-            block(f"reply from {sender}, decrypted with N_priv", self._summarize(pkg))
+            block(f"reply from {sender}, decrypted with N_priv", self._summarize(pkg),
+                  kind="package", value=pkg)
             problem = self._structural_problem(pkg)
             if problem:
                 rejected(f"package from {sender}: {problem}")
@@ -740,7 +844,7 @@ class RecoveryClient:
         show_bytes(f"{ct_name} decrypted with K{lo.index} ({lo.sender}): inner layer", middle, depth=2)
         inner = peel_layer(middle, hi.recovery_key, f"peel K{hi.index}")
         block(f"inner layer decrypted with K{hi.index} ({hi.sender}): master key",
-              inner.decode("ascii", errors="replace"), depth=2, note="hex")
+              inner.decode("ascii", errors="replace"), depth=2, note="hex", kind="hex")
         mk = bytes.fromhex(inner.decode("ascii"))
         if len(mk) != 32:
             raise ValueError("rebuilt key has the wrong length")
@@ -773,7 +877,11 @@ class RecoveryClient:
                 continue
             block("commitment check",
                   f"stored on the server:\n  {record.commitment}\n"
-                  f"computed from the rebuilt key:\n  {commit(self.backup_id, mk)}", depth=2)
+                  f"computed from the rebuilt key:\n  {commit(self.backup_id, mk)}", depth=2,
+                  kind="fields", value={"stored": record.commitment,
+                                        "computed": commit(self.backup_id, mk),
+                                        "matches": hmac.compare_digest(commit(self.backup_id, mk),
+                                                                       record.commitment)})
             if not hmac.compare_digest(commit(self.backup_id, mk), record.commitment):
                 rejected(f"{label}: rebuilt key does NOT match the stored commitment", depth=2)
                 continue
@@ -800,13 +908,13 @@ class RecoveryClient:
 
         lo, hi, mk = passing[0]
         substep(f"2.5 Restore the backup with the verified key from {lo.sender} + {hi.sender}")
-        block("verified master key", mk.hex(), note="hex")
+        block("verified master key", mk.hex(), note="hex", kind="hex")
         show_bytes("encrypted backup from the server (message to decrypt)",
                    record.encrypted_backup)
         try:
             raw = self.kr.sym_decrypt(record.encrypted_backup, mk)
             envelope = json.loads(raw)
-            show_text("decrypted envelope", json.dumps(envelope, indent=2))
+            show_json("decrypted envelope", envelope)
             if envelope.get("backup_id") != self.backup_id:
                 raise ValueError("backup ID inside the backup does not match")
             data = b64d(envelope["data"])
@@ -827,9 +935,10 @@ def run_recovery(server: Server, outcome: SetupOutcome, ask: list[Contact],
     client = RecoveryClient(server, outcome.backup_id)
     substep("2.1 New identity N on the new device")
     client.show_keys()
+    RECORD.open("substep", "2.2/2.3 Send N_pub to the contacts")
     print()
-    info(f"2.2/2.3 N_pub is sent directly to {', '.join(c.name for c in ask)};")
-    info("        they check it out of band and forward their package")
+    info(f"2.2/2.3 N_pub is sent directly to {', '.join(c.name for c in ask)};\n"
+         "        they check it out of band and forward their package")
     replies = {
         c.name: c.handle_recovery_request(server, outcome.backup_id, client.public_key(),
                                           call_user=client.read_fingerprint_aloud)
@@ -846,7 +955,7 @@ def run_recovery(server: Server, outcome: SetupOutcome, ask: list[Contact],
 # --------------------------------------------------------------------------- #
 
 def scenario_recovery(server: Server, outcome: SetupOutcome, contacts: list[Contact]) -> None:
-    banner("SECTION 2 - Recovery on a new device (milestone)")
+    banner("SECTION 2 - Recovery on a new device (milestone)", "recovery")
     alice, bob, carol = contacts
     for pair in ((alice, bob), (alice, carol), (bob, carol)):
         names = " + ".join(c.name for c in pair)
@@ -889,7 +998,7 @@ def attacker_closure(label: str, private_keys: list[bytes], blobs: list[bytes],
 
 
 def scenario_adv1(server: Server, outcome: SetupOutcome, contacts: list[Contact]) -> None:
-    banner("ADVERSARY 1 - A curious server colludes with one contact")
+    banner("ADVERSARY 1 - A curious server colludes with one contact", "adv1")
     rec = server.get_record(outcome.backup_id)
     step("What the server holds")
     info(f"encrypted backup ({len(rec.encrypted_backup)} B), backup ID, commitment, "
@@ -984,7 +1093,7 @@ def tamper_swap_key(contact: Contact, pkg: dict) -> dict:
 
 
 def scenario_adv2(server: Server, outcome: SetupOutcome, contacts: list[Contact]) -> None:
-    banner("ADVERSARY 2 - A malicious contact sends a modified or foreign package")
+    banner("ADVERSARY 2 - A malicious contact sends a modified or foreign package", "adv2")
     alice, bob, carol = contacts
     want = outcome.sim_backup_plaintext
 
@@ -1036,7 +1145,7 @@ def scenario_adv2(server: Server, outcome: SetupOutcome, contacts: list[Contact]
 
 
 def scenario_adv3(server: Server, outcome: SetupOutcome, contacts: list[Contact]) -> None:
-    banner("ADVERSARY 3 (optional) - A false recovery request")
+    banner("ADVERSARY 3 (optional) - A false recovery request", "adv3")
     alice, bob, _ = contacts
     bid = outcome.backup_id
 
@@ -1069,6 +1178,7 @@ def scenario_adv3(server: Server, outcome: SetupOutcome, contacts: list[Contact]
                                                  verify_identity=False)
                for c in (alice, bob)}
     res = mallory.recover(replies)
+    RECORD.close("substep")
     info("the commitment check passes: it authenticates the KEY, not the person asking")
     expect("without the check Mallory rebuilds the master key and reads the victim's backup",
            res.plaintext == outcome.sim_backup_plaintext)
@@ -1079,20 +1189,13 @@ def scenario_adv3(server: Server, outcome: SetupOutcome, contacts: list[Contact]
 # Main
 # --------------------------------------------------------------------------- #
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--scenario", choices=["all", "recovery", "adv1", "adv2", "adv3"], default="all")
-    ap.add_argument("--brief", action="store_true",
-                    help="shorten long blocks (keys, ciphertexts) to a few lines")
-    args = ap.parse_args()
-    global BRIEF
-    BRIEF = args.brief
-
+def simulate(scenario: str) -> int:
+    """Run the chosen scenario(s); return the exit code."""
     if shutil.which("gpg") is None or shutil.which("gpgconf") is None:
         print("GnuPG (gpg, gpgconf) must be installed and in PATH", file=sys.stderr)
         return 2
 
-    banner("SECTION 1 - Setup")
+    banner("SECTION 1 - Setup", "setup")
     server = Server()
     step("Trusted contacts create their own PGP key pairs")
     contacts = [Contact(n) for n in ("Alice", "Bob", "Carol")]
@@ -1115,7 +1218,7 @@ def main() -> int:
         "adv3": scenario_adv3,
     }
     for name, fn in scenarios.items():
-        if args.scenario in ("all", name):
+        if scenario in ("all", name):
             fn(server, outcome, contacts)
 
     banner("SUMMARY")
@@ -1125,6 +1228,48 @@ def main() -> int:
     failed = sum(not p for _, p in CHECKS)
     print(f"\n  {len(CHECKS) - failed}/{len(CHECKS)} checks passed")
     return 1 if failed else 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--scenario", choices=["all", "recovery", "adv1", "adv2", "adv3"], default="all")
+    ap.add_argument("--brief", action="store_true",
+                    help="shorten long blocks (keys, ciphertexts) to a few lines")
+    ap.add_argument("--json", metavar="FILE", nargs="?", const="pgp.json",
+                    help="write everything to a JSON file in the project's data folder (default: "
+                         "%(const)s) instead of the terminal; a FILE with a folder in it is used "
+                         "as it is. Always complete, --brief has no effect on it")
+    args = ap.parse_args()
+    global BRIEF
+    BRIEF = args.brief
+
+    if args.json is None:
+        return simulate(args.scenario)
+
+    path = json_path(args.json)
+    try:  # delete the previous run's file first, so a failed run never leaves old results
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        print(f"cannot replace {path}: {e.strerror}", file=sys.stderr)
+        return 2
+
+    with open(os.devnull, "w", encoding="utf-8") as devnull, redirect_stdout(devnull):
+        code = simulate(args.scenario)
+    if code == 2:  # GnuPG is missing: nothing was simulated
+        return code
+    doc = RECORD.document("naive-pgp", "Key recovery through trusted contacts: nested PGP encryption", args.scenario)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+    except OSError as e:
+        print(f"cannot write {path}: {e.strerror}", file=sys.stderr)
+        return 2
+    print(f"wrote {path} ({doc['summary']['passed']}/{doc['summary']['total']} checks passed)")
+    return code
 
 
 if __name__ == "__main__":

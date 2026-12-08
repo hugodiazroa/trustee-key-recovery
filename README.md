@@ -72,6 +72,90 @@ Neither script touches your own `~/.gnupg`. Each actor gets its own temporary Gn
 
 All cryptography other than the secret sharing is done by real GnuPG. Keys are ed25519 for signing and cv25519 for encryption. Messages are encrypted with integrity protection (MDC), so gpg rejects any modified ciphertext.
 
+## Web page
+
+The web page shows the results of both simulations and can run them. It needs nothing beyond the requirements above:
+
+```bash
+python3 web/server.py               # then open http://localhost:8000
+python3 web/server.py --port 9000   # if port 8000 is taken
+```
+
+| Page | Shows | Runs |
+|---|---|---|
+| `/shamir` | `data/shamir.json` | `shamir/shamir.py --json` |
+| `/pgp` | `data/pgp.json` | `naive-approach/PGP.py --json` |
+
+**Run simulation**, at the top of each page, runs every scenario of that page's script and shows the new results. If the JSON file doesn't exist, the page shows the same steps with every field empty.
+
+Each step opens and closes. Inside a step, short values are always visible, and long ones (keys, ciphertexts, shares) open when you click them. The marks at the top stand for the checks: hover over one to read it, or click it to go to its step.
+
+The server only accepts connections from your own computer. It uses Python's standard library, and the page is plain HTML, CSS and JavaScript in `web/static/`, so there is nothing to install or build. On macOS it sets `TMPDIR=/tmp` for the scripts by itself.
+
+The empty pages come from `web/templates/`. If you change which steps or values a script records, run both scripts with `--json` and then `python3 web/make_templates.py` to update them.
+
+## JSON output
+
+With `--json`, either script runs the same simulation but writes the results to a JSON file instead of printing them, so that another program, such as a web app, can display them:
+
+```bash
+python3 shamir/shamir.py --json                           # writes data/shamir.json
+python3 naive-approach/PGP.py --json                      # writes data/pgp.json
+python3 shamir/shamir.py --scenario adv2 --json adv2.json # one scenario, writes data/adv2.json
+```
+
+The files go in the `data` folder of this project, whatever folder you run the script from. To write somewhere else, give a path with a folder in it, such as `--json ./adv2.json` for the current folder. Missing folders are created. If the file already exists from an earlier run, it is deleted when the script starts and replaced by the new one, so a run that fails never leaves old results behind.
+
+The terminal shows only one line with the file name and the number of checks passed. The exit codes are the same as without `--json`, plus `2` if the file can't be written. The file always holds complete values, so `--brief` has no effect on it.
+
+The file contains every private key and master key of the simulation. They are throw-away keys created for that run, so it is safe to share.
+
+Both scripts use the same format:
+
+```jsonc
+{
+  "schema_version": 1,
+  "simulation": "shamir",            // or "naive-pgp"
+  "title": "Key recovery through trusted contacts: Shamir 2-of-3 + PGP",
+  "scenario": "all",                 // the --scenario value
+  "generated_at": "2026-01-31T12:00:00+00:00",
+  "summary": {
+    "total": 29, "passed": 29, "failed": 0,
+    "checks": [{"section": "tests", "step": "Field and encoding", "description": "...", "passed": true}]
+  },
+  "sections": [
+    {"type": "section", "id": "setup", "title": "...", "children": [
+      {"type": "step", "title": "...", "children": [ /* nodes, in order */ ]}
+    ]}
+  ]
+}
+```
+
+`sections` is a tree in the order things happen. The section IDs are `tests` and `device-loss` (Shamir only), `setup`, `recovery`, `adv1`, `adv2` and `adv3` (naive only). Every node has a `type`:
+
+| `type` | Fields | Meaning |
+|---|---|---|
+| `section`, `step`, `substep` | `title`, `children` (sections also have `id`) | A heading and everything under it |
+| `message` | `status`, `text`, `posted_to_server` | One line of narration. `status` is `info`, `ok`, `fail` or `rejected` |
+| `value` | `label`, `kind`, `value`, `note`, `posted_to_server` | A key, ciphertext, share or other piece of data |
+| `check` | `description`, `passed` | A property the simulation demonstrates; also listed in `summary.checks` |
+
+`posted_to_server` is `true` for what is sent to the server at that moment. `fail` and `rejected` messages are normal in the adversary scenarios: they show the protocol refusing something. Only a `check` with `passed: false` means the simulation itself went wrong.
+
+The `kind` of a value says what is in `value`:
+
+| `kind` | `value` |
+|---|---|
+| `text`, `hex`, `decimal`, `base64` | A string |
+| `pgp-public-key`, `pgp-private-key`, `pgp-message` | An ASCII-armored string |
+| `json` | Any JSON value, already parsed |
+| `fields` | An object with the inputs and result of one comparison, such as a signature check |
+| `share` | `{"x": 1, "y": "<hex>"}`, a Shamir share (Shamir only) |
+| `table` | A list of objects with the same fields: the candidate keys in adversary 1 (Shamir only) |
+| `package` | A decrypted recovery package: `backup_id`, `index`, `recovery_key`, `ciphertext` (naive only) |
+
+Large numbers are always strings, because JavaScript numbers can't hold them exactly.
+
 ## Naive approach: nested PGP encryption
 
 ### Running the simulation
@@ -83,6 +167,7 @@ python3 naive-approach/PGP.py --scenario adv1       # curious server + one conta
 python3 naive-approach/PGP.py --scenario adv2       # malicious contact
 python3 naive-approach/PGP.py --scenario adv3       # false recovery request
 python3 naive-approach/PGP.py --brief              # same output, long keys/ciphertexts shortened
+python3 naive-approach/PGP.py --json               # write data/pgp.json instead of printing
 ```
 
 Setup always runs first, because every scenario depends on it. A full run takes a few seconds and prints every key (public and private), ciphertext, decryption result and everything posted to the server, so the output is long; add `--brief` to cut each long block down to a few lines. It ends with a summary of every check and exits with code `0` if all checks pass, or `1` if any fails.
@@ -163,6 +248,7 @@ python3 shamir/shamir.py --scenario recovery    # setup + normal recovery only
 python3 shamir/shamir.py --scenario adv1        # curious server + one contact
 python3 shamir/shamir.py --scenario adv2        # malicious contact
 python3 shamir/shamir.py --brief                # same output, long keys/ciphertexts shortened
+python3 shamir/shamir.py --json                 # write data/shamir.json instead of printing
 ```
 
 A full run takes about five seconds. The output is organised in sections:

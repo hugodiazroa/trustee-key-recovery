@@ -1,0 +1,4378 @@
+{
+ "schema_version": 1,
+ "simulation": "naive-pgp",
+ "title": "Key recovery through trusted contacts: nested PGP encryption",
+ "scenario": null,
+ "generated_at": null,
+ "summary": {
+  "total": null,
+  "passed": null,
+  "failed": null,
+  "checks": [
+   {
+    "section": "setup",
+    "step": "1.6 Cleanup of the user's device",
+    "description": "no recovery private key is left on the user's device",
+    "passed": null
+   },
+   {
+    "section": "setup",
+    "step": "1.6 Cleanup of the user's device",
+    "description": "the server holds no recovery key or master key in plaintext",
+    "passed": null
+   },
+   {
+    "section": "recovery",
+    "step": "Recovery with Alice + Bob",
+    "description": "Alice + Bob restore the original backup",
+    "passed": null
+   },
+   {
+    "section": "recovery",
+    "step": "Recovery with Alice + Carol",
+    "description": "Alice + Carol restore the original backup",
+    "passed": null
+   },
+   {
+    "section": "recovery",
+    "step": "Recovery with Bob + Carol",
+    "description": "Bob + Carol restore the original backup",
+    "passed": null
+   },
+   {
+    "section": "adv1",
+    "step": "Server + Alice",
+    "description": "server + Alice cannot recover the master key (every ciphertext needs two different recovery keys)",
+    "passed": null
+   },
+   {
+    "section": "adv1",
+    "step": "Server + Bob",
+    "description": "server + Bob cannot recover the master key (every ciphertext needs two different recovery keys)",
+    "passed": null
+   },
+   {
+    "section": "adv1",
+    "step": "Server + Carol",
+    "description": "server + Carol cannot recover the master key (every ciphertext needs two different recovery keys)",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2a. Bob forwards his package from the OTHER backup (wrong backup ID)",
+    "description": "package with the wrong backup ID is rejected; client stops",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2b. Bob relabels his package as index 1 (repeated index)",
+    "description": "repeated index is rejected; client stops",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2c. Alice replaces C_A with a well-formed ciphertext of a FAKE key",
+    "description": "modified ciphertext gives a key that fails the commitment check",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2d. Bob flips one bit of C_B",
+    "description": "corrupted ciphertext fails to decrypt (PGP integrity/format check); client stops",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2e. All three answer; Alice's C_A is forged",
+    "description": "with three packages the honest pair B+C restores the backup",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2e. All three answer; Alice's C_A is forged",
+    "description": "Alice is identified as the malicious contact",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2f. All three answer; Carol substitutes a fake K3",
+    "description": "with three packages the honest pair A+B restores the backup",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2f. All three answer; Carol substitutes a fake K3",
+    "description": "Carol is identified as the malicious contact",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2g. Bob (wrong backup) AND Carol (fake K3) misbehave: fewer than two valid packages",
+    "description": "fewer than two valid packages: client reports recovery impossible",
+    "passed": null
+   },
+   {
+    "section": "adv3",
+    "step": "3a. Mallory poses as the user and sends her own key M_pub; contacts DO the check",
+    "description": "out-of-band check stops the false request; Mallory gets nothing",
+    "passed": null
+   },
+   {
+    "section": "adv3",
+    "step": "3b. The user really is recovering, but sends N_pub via the server, which swaps in M_pub",
+    "description": "the fingerprint read by the real user exposes the substituted key",
+    "passed": null
+   },
+   {
+    "section": "adv3",
+    "step": "3c. Same false request, but the contacts SKIP the out-of-band check",
+    "description": "without the check Mallory rebuilds the master key and reads the victim's backup",
+    "passed": null
+   }
+  ]
+ },
+ "sections": [
+  {
+   "type": "section",
+   "id": "setup",
+   "title": "SECTION 1 - Setup",
+   "children": [
+    {
+     "type": "step",
+     "title": "Trusted contacts create their own PGP key pairs",
+     "children": [
+      {
+       "type": "substep",
+       "title": "Alice (P_A) fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "Alice's public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob (P_B) fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "Bob's public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol (P_C) fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "Carol's public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Carol's private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.1 Backup encryption",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "master key mk",
+       "kind": "hex",
+       "note": "256 random bits, hex",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "commitment = SHA-256(domain || backup ID || mk)",
+       "kind": "hex",
+       "note": "hex",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "backup plaintext",
+       "kind": "text",
+       "note": "",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "envelope that gets encrypted with mk (JSON: backup ID + base64 data)",
+       "kind": "json",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "backup_id": null,
+        "data": null
+       }
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": true
+      },
+      {
+       "type": "value",
+       "label": "backup ID",
+       "kind": "text",
+       "note": "",
+       "posted_to_server": true,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "commitment",
+       "kind": "hex",
+       "note": "SHA-256, hex",
+       "posted_to_server": true,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "encrypted backup",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": true,
+       "value": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.2 Recovery key pairs K1, K2, K3",
+     "children": [
+      {
+       "type": "substep",
+       "title": "K1 fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "K1 public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "K1 private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "K2 fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "K2 public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "K2 private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "K3 fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "K3 public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "K3 private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.3 Threshold ciphertexts",
+     "children": [
+      {
+       "type": "value",
+       "label": "inner layer of C_A: Enc_{K2,K3}(mk)",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "C_A = Enc_K1(Enc_{K2,K3}(mk))",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "inner layer of C_B: Enc_K3(mk)",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "C_B = Enc_K2(Enc_K3(mk))",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.4 Contact public keys, fingerprints confirmed out of band",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.5 Packages, each encrypted to its contact",
+     "children": [
+      {
+       "type": "substep",
+       "title": "package A -> Alice: K1, C_A, backup ID, index 1",
+       "children": [
+        {
+         "type": "value",
+         "label": "package A (plaintext, before encryption)",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": true
+        },
+        {
+         "type": "value",
+         "label": "package for Alice, encrypted to P_A",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": true,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "package B -> Bob: K2, C_B, backup ID, index 2",
+       "children": [
+        {
+         "type": "value",
+         "label": "package B (plaintext, before encryption)",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": true
+        },
+        {
+         "type": "value",
+         "label": "package for Bob, encrypted to P_B",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": true,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "package C -> Carol: K3, backup ID, index 3",
+       "children": [
+        {
+         "type": "value",
+         "label": "package C (plaintext, before encryption)",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": true
+        },
+        {
+         "type": "value",
+         "label": "package for Carol, encrypted to P_C",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": true,
+         "value": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.6 Cleanup of the user's device",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "no recovery private key is left on the user's device",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "the server holds no recovery key or master key in plaintext",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "The user loses the original device (master key and everything on it)",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "recovery",
+   "title": "SECTION 2 - Recovery on a new device (milestone)",
+   "children": [
+    {
+     "type": "step",
+     "title": "Recovery with Alice + Bob",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Bob(#2)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K2 (Bob): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.5 Restore the backup with the verified key from Alice + Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "verified master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "encrypted backup from the server (message to decrypt)",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "decrypted envelope",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "data": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "Alice + Bob restore the original backup",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Recovery with Alice + Carol",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Carol's package, decrypted with P_C",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Carol, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Carol(#3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K3 (Carol): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.5 Restore the backup with the verified key from Alice + Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "verified master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "encrypted backup from the server (message to decrypt)",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "decrypted envelope",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "data": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "Alice + Carol restore the original backup",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Recovery with Bob + Carol",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Carol's package, decrypted with P_C",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Carol, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Bob(#2) + Carol(#3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_B (from Bob), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_B decrypted with K2 (Bob): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K3 (Carol): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.5 Restore the backup with the verified key from Bob + Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "verified master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "encrypted backup from the server (message to decrypt)",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "decrypted envelope",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "data": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "Bob + Carol restore the original backup",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "adv1",
+   "title": "ADVERSARY 1 - A curious server colludes with one contact",
+   "children": [
+    {
+     "type": "step",
+     "title": "What the server holds",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "backup ID",
+       "kind": "text",
+       "note": "",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "commitment",
+       "kind": "hex",
+       "note": "SHA-256, hex",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "encrypted backup",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "package for Alice",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "package for Bob",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "package for Carol",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Server + Alice",
+     "children": [
+      {
+       "type": "value",
+       "label": "Alice's package, decrypted with P_A",
+       "kind": "package",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "backup_id": null,
+        "index": null,
+        "recovery_key": null,
+        "ciphertext": null
+       }
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "C_A after decrypting with K1: still encrypted",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "server + Alice cannot recover the master key (every ciphertext needs two different recovery keys)",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Server + Bob",
+     "children": [
+      {
+       "type": "value",
+       "label": "Bob's package, decrypted with P_B",
+       "kind": "package",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "backup_id": null,
+        "index": null,
+        "recovery_key": null,
+        "ciphertext": null
+       }
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "C_B after decrypting with K2: still encrypted",
+       "kind": "base64",
+       "note": "base64",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "server + Bob cannot recover the master key (every ciphertext needs two different recovery keys)",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Server + Carol",
+     "children": [
+      {
+       "type": "value",
+       "label": "Carol's package, decrypted with P_C",
+       "kind": "package",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "backup_id": null,
+        "index": null,
+        "recovery_key": null,
+        "ciphertext": null
+       }
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "server + Carol cannot recover the master key (every ciphertext needs two different recovery keys)",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "adv2",
+   "title": "ADVERSARY 2 - A malicious contact sends a modified or foreign package",
+   "children": [
+    {
+     "type": "step",
+     "title": "(preparation) the user also protects a second, unrelated backup with the same contacts",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2a. Bob forwards his package from the OTHER backup (wrong backup ID)",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified package sent by Bob",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "package with the wrong backup ID is rejected; client stops",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2b. Bob relabels his package as index 1 (repeated index)",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified package sent by Bob",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Bob(#1)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "repeated index is rejected; client stops",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2c. Alice replaces C_A with a well-formed ciphertext of a FAKE key",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified package sent by Alice",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Bob(#2)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K2 (Bob): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "modified ciphertext gives a key that fails the commitment check",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2d. Bob flips one bit of C_B",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified package sent by Bob",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Carol's package, decrypted with P_C",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Carol, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Bob(#2) + Carol(#3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_B (from Bob), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "corrupted ciphertext fails to decrypt (PGP integrity/format check); client stops",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2e. All three answer; Alice's C_A is forged",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified package sent by Alice",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Carol's package, decrypted with P_C",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Carol, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Bob(#2)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K2 (Bob): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Carol(#3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K3 (Carol): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Bob(#2) + Carol(#3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_B (from Bob), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_B decrypted with K2 (Bob): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K3 (Carol): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.5 Restore the backup with the verified key from Bob + Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "verified master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "encrypted backup from the server (message to decrypt)",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "decrypted envelope",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "data": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "with three packages the honest pair B+C restores the backup",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "Alice is identified as the malicious contact",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2f. All three answer; Carol substitutes a fake K3",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Carol's package, decrypted with P_C",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified package sent by Carol",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Carol, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Bob(#2)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K2 (Bob): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Carol(#3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Bob(#2) + Carol(#3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_B (from Bob), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_B decrypted with K2 (Bob): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.5 Restore the backup with the verified key from Alice + Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "verified master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "encrypted backup from the server (message to decrypt)",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "decrypted envelope",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "data": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "with three packages the honest pair A+B restores the backup",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "Carol is identified as the malicious contact",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2g. Bob (wrong backup) AND Carol (fake K3) misbehave: fewer than two valid packages",
+     "children": [
+      {
+       "type": "substep",
+       "title": "2.1 New identity N on the new device",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (User's new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (User's new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.2/2.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified package sent by Bob",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Carol's package, decrypted with P_C",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified package sent by Carol",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Carol, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Carol(#3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "fewer than two valid packages: client reports recovery impossible",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "adv3",
+   "title": "ADVERSARY 3 (optional) - A false recovery request",
+   "children": [
+    {
+     "type": "step",
+     "title": "3a. Mallory poses as the user and sends her own key M_pub; contacts DO the check",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "M_pub (Mallory's new device)",
+       "kind": "pgp-public-key",
+       "note": "",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "M_priv (Mallory's new device)",
+       "kind": "pgp-private-key",
+       "note": "",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "out-of-band check stops the false request; Mallory gets nothing",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "3b. The user really is recovering, but sends N_pub via the server, which swaps in M_pub",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "the fingerprint read by the real user exposes the substituted key",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "3c. Same false request, but the contacts SKIP the out-of-band check",
+     "children": [
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Alice's package, decrypted with P_A",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "Bob's package, decrypted with P_B",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply, encrypted to the requester's key",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Decrypt and validate the replies",
+       "children": [
+        {
+         "type": "value",
+         "label": "reply from Alice, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "reply from Bob, decrypted with N_priv",
+         "kind": "package",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "recovery_key": null,
+          "ciphertext": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.4 Rebuild the master key: Alice(#1) + Bob(#2)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "C_A (from Alice), the message to decrypt",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "C_A decrypted with K1 (Alice): inner layer",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "inner layer decrypted with K2 (Bob): master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "commitment check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "stored": null,
+          "computed": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "2.5 Restore the backup with the verified key from Alice + Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "verified master key",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "encrypted backup from the server (message to decrypt)",
+         "kind": "base64",
+         "note": "base64",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "decrypted envelope",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "data": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "without the check Mallory rebuilds the master key and reads the victim's backup",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
