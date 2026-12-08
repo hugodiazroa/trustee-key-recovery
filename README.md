@@ -72,6 +72,28 @@ Neither script touches your own `~/.gnupg`. Each actor gets its own temporary Gn
 
 All cryptography other than the secret sharing is done by real GnuPG. Keys are ed25519 for signing and cv25519 for encryption. Messages are encrypted with integrity protection (MDC), so gpg rejects any modified ciphertext.
 
+## Web page
+
+The web page shows the results of both simulations and can run them. It needs nothing beyond the requirements above:
+
+```bash
+python3 web/server.py               # then open http://localhost:8000
+python3 web/server.py --port 9000   # if port 8000 is taken
+```
+
+| Page | Shows | Runs |
+|---|---|---|
+| `/shamir` | `data/shamir.json` | `shamir/shamir.py --json` |
+| `/pgp` | `data/pgp.json` | `naive-approach/PGP.py --json` |
+
+**Run simulation**, at the top of each page, runs every scenario of that page's script and shows the new results. If the JSON file doesn't exist, the page shows the same steps with every field empty.
+
+Each step opens and closes. Inside a step, short values are always visible, and long ones (keys, ciphertexts, shares) open when you click them. The marks at the top stand for the checks: hover over one to read it, or click it to go to its step.
+
+The server only accepts connections from your own computer. It uses Python's standard library, and the page is plain HTML, CSS and JavaScript in `web/static/`, so there is nothing to install or build. On macOS it sets `TMPDIR=/tmp` for the scripts by itself.
+
+The empty pages come from `web/templates/`. If you change which steps or values a script records, run both scripts with `--json` and then `python3 web/make_templates.py` to update them.
+
 ## JSON output
 
 With `--json`, either script runs the same simulation but writes the results to a JSON file instead of printing them, so that another program, such as a web app, can display them:

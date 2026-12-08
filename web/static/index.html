@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trustee key recovery</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <nav class="tabs" aria-label="Simulations">
+        <span class="brand"><img src="/static/icon.svg" alt="" width="28" height="28">Trustee key recovery</span>
+        <a href="/shamir">Shamir</a>
+        <a href="/pgp">Nested PGP</a>
+      </nav>
+      <div class="intro">
+        <div>
+          <h1 id="title"></h1>
+          <p id="lede"></p>
+        </div>
+        <button id="run" class="run" type="button">Run simulation</button>
+      </div>
+      <div class="outcome">
+        <p id="status" role="status">Loading…</p>
+        <div id="strip" class="strip"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="layout">
+      <aside>
+        <nav id="contents" class="contents" aria-label="Sections"></nav>
+        <div class="toggles">
+          <button id="open-all" type="button">Open all steps</button>
+          <button id="close-all" type="button">Close all steps</button>
+        </div>
+      </aside>
+      <main id="sections"></main>
+    </div>
+  </div>
+</body>
+</html>

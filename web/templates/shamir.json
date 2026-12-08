@@ -1,0 +1,4818 @@
+{
+ "schema_version": 1,
+ "simulation": "shamir",
+ "title": "Key recovery through trusted contacts: Shamir 2-of-3 + PGP",
+ "scenario": null,
+ "generated_at": null,
+ "summary": {
+  "total": null,
+  "passed": null,
+  "failed": null,
+  "checks": [
+   {
+    "section": "tests",
+    "step": "Field and encoding",
+    "description": "int_to_key(key_to_int(K)) == K",
+    "passed": null
+   },
+   {
+    "section": "tests",
+    "step": "Every 2-of-3 combination returns the key",
+    "description": "every pair of shares rebuilds K",
+    "passed": null
+   },
+   {
+    "section": "tests",
+    "step": "Every 2-of-3 combination returns the key",
+    "description": "all three shares together also rebuild K",
+    "passed": null
+   },
+   {
+    "section": "tests",
+    "step": "Every 2-of-3 combination returns the key",
+    "description": "every pair rebuilds K for 200 further random keys",
+    "passed": null
+   },
+   {
+    "section": "tests",
+    "step": "A single share returns nothing meaningful",
+    "description": "combine refuses a single share",
+    "passed": null
+   },
+   {
+    "section": "tests",
+    "step": "A single share returns nothing meaningful",
+    "description": "no share value equals the key",
+    "passed": null
+   },
+   {
+    "section": "tests",
+    "step": "Changing one share gives a different key",
+    "description": "an altered share never yields K",
+    "passed": null
+   },
+   {
+    "section": "tests",
+    "step": "Input checks",
+    "description": "combine rejects repeated indexes, index 0 and values outside [0, p)",
+    "passed": null
+   },
+   {
+    "section": "tests",
+    "step": "Input checks",
+    "description": "a value that does not fit in 32 bytes is not accepted as a key",
+    "passed": null
+   },
+   {
+    "section": "setup",
+    "step": "1.5 Packages: payload -> signed by the owner -> encrypted to the contact",
+    "description": "the server holds neither the master key nor any share",
+    "passed": null
+   },
+   {
+    "section": "device-loss",
+    "step": "2.1 Delete homes/owner, K, the shares and every package",
+    "description": "the original device holds nothing any more",
+    "passed": null
+   },
+   {
+    "section": "recovery",
+    "step": "Recovery with Alice + Bob",
+    "description": "Alice + Bob restore the original backup",
+    "passed": null
+   },
+   {
+    "section": "recovery",
+    "step": "Recovery with Alice + Carol",
+    "description": "Alice + Carol restore the original backup",
+    "passed": null
+   },
+   {
+    "section": "recovery",
+    "step": "Recovery with Bob + Carol",
+    "description": "Bob + Carol restore the original backup",
+    "passed": null
+   },
+   {
+    "section": "recovery",
+    "step": "Recovery while the server swaps the owner's public key",
+    "description": "a swapped owner key fails the offline-note check; no contact is even asked",
+    "passed": null
+   },
+   {
+    "section": "adv1",
+    "step": "The references are only hashes of ciphertexts",
+    "description": "each reference is {contact_fpr, package_id, sha256(E_i)} and nothing else",
+    "passed": null
+   },
+   {
+    "section": "adv1",
+    "step": "Server + Alice",
+    "description": "server + Alice cannot rebuild K: combine needs two points and every candidate K' fits the single share",
+    "passed": null
+   },
+   {
+    "section": "adv1",
+    "step": "Server + Bob",
+    "description": "server + Bob cannot rebuild K: combine needs two points and every candidate K' fits the single share",
+    "passed": null
+   },
+   {
+    "section": "adv1",
+    "step": "Server + Carol",
+    "description": "server + Carol cannot rebuild K: combine needs two points and every candidate K' fits the single share",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2a. Bob changes his share and re-signs the payload with his own key",
+    "description": "re-signed share: valid signature but wrong signer -> rejected",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2a. Bob changes his share and re-signs the payload with his own key",
+    "description": "Carol is asked instead and the backup is restored",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2b. Bob edits the share bytes inside S_i without re-signing",
+    "description": "edited S_i: GnuPG reports a bad signature -> rejected",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2b. Bob edits the share bytes inside S_i without re-signing",
+    "description": "Carol is asked instead and the backup is restored",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2c. Bob forwards his share from ANOTHER backup of the same owner",
+    "description": "share from another backup: valid owner signature but wrong backup_id -> rejected",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2c. Bob forwards his share from ANOTHER backup of the same owner",
+    "description": "Carol is asked instead and the backup is restored",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2d. Alice (re-signed share) AND Bob (other backup) are malicious",
+    "description": "only one valid share: the client reports recovery impossible",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2d. Alice (re-signed share) AND Bob (other backup) are malicious",
+    "description": "combine() and the backup decryption are never called",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2e. Control: signature checking OFF, Bob changes his share",
+    "description": "without signature checks the altered share yields a wrong key",
+    "passed": null
+   },
+   {
+    "section": "adv2",
+    "step": "2e. Control: signature checking OFF, Bob changes his share",
+    "description": "... and the symmetric decryption of the backup fails",
+    "passed": null
+   }
+  ]
+ },
+ "sections": [
+  {
+   "type": "section",
+   "id": "tests",
+   "title": "SECTION 0 - Shamir unit tests (GF(p), p = 2^521 - 1)",
+   "children": [
+    {
+     "type": "step",
+     "title": "Field and encoding",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "test key K",
+       "kind": "hex",
+       "note": "hex",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "int.from_bytes(K, 'big')",
+       "kind": "decimal",
+       "note": "decimal",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "check",
+       "description": "int_to_key(key_to_int(K)) == K",
+       "passed": null
+      },
+      {
+       "type": "value",
+       "label": "share 1",
+       "kind": "share",
+       "note": "point on f, y in GF(p)",
+       "posted_to_server": false,
+       "value": {
+        "x": null,
+        "y": null
+       }
+      },
+      {
+       "type": "value",
+       "label": "share 2",
+       "kind": "share",
+       "note": "point on f, y in GF(p)",
+       "posted_to_server": false,
+       "value": {
+        "x": null,
+        "y": null
+       }
+      },
+      {
+       "type": "value",
+       "label": "share 3",
+       "kind": "share",
+       "note": "point on f, y in GF(p)",
+       "posted_to_server": false,
+       "value": {
+        "x": null,
+        "y": null
+       }
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Every 2-of-3 combination returns the key",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "every pair of shares rebuilds K",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "all three shares together also rebuild K",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "every pair rebuilds K for 200 further random keys",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "A single share returns nothing meaningful",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "combine refuses a single share",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "no share value equals the key",
+       "passed": null
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Changing one share gives a different key",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "an altered share never yields K",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Input checks",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "combine rejects repeated indexes, index 0 and values outside [0, p)",
+       "passed": null
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "a value that does not fit in 32 bytes is not accepted as a key",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "setup",
+   "title": "SECTION 1 - Setup (original device)",
+   "children": [
+    {
+     "type": "step",
+     "title": "Trusted contacts create their own PGP key pairs",
+     "children": [
+      {
+       "type": "substep",
+       "title": "Alice fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "Alice's public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "Bob's public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "Carol's public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Carol's private key",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.1 Master key and backup",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "master key K",
+       "kind": "hex",
+       "note": "256 random bits, hex",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "backup plaintext",
+       "kind": "text",
+       "note": "",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": true
+      },
+      {
+       "type": "value",
+       "label": "backup ID",
+       "kind": "text",
+       "note": "",
+       "posted_to_server": true,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "encrypted backup (OpenPGP, AES-256, passphrase K.hex())",
+       "kind": "pgp-message",
+       "note": "",
+       "posted_to_server": true,
+       "value": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.2 Trust anchor: owner key pair and offline note",
+     "children": [
+      {
+       "type": "substep",
+       "title": "owner key fingerprint",
+       "children": [
+        {
+         "type": "value",
+         "label": "owner public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "owner private key (signing)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt (stands in for a printed sheet)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": true
+        },
+        {
+         "type": "value",
+         "label": "owner public key",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": true,
+         "value": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.3 Contact public keys, fingerprints confirmed out of band",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.4 Split K into 2-of-3 Shamir shares",
+     "children": [
+      {
+       "type": "value",
+       "label": "K as an integer (int.from_bytes(K, 'big'))",
+       "kind": "hex",
+       "note": "hex",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "share 1 = (x1, y1)",
+       "kind": "share",
+       "note": "point on f, y in GF(p)",
+       "posted_to_server": false,
+       "value": {
+        "x": null,
+        "y": null
+       }
+      },
+      {
+       "type": "value",
+       "label": "share 2 = (x2, y2)",
+       "kind": "share",
+       "note": "point on f, y in GF(p)",
+       "posted_to_server": false,
+       "value": {
+        "x": null,
+        "y": null
+       }
+      },
+      {
+       "type": "value",
+       "label": "share 3 = (x3, y3)",
+       "kind": "share",
+       "note": "point on f, y in GF(p)",
+       "posted_to_server": false,
+       "value": {
+        "x": null,
+        "y": null
+       }
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "1.5 Packages: payload -> signed by the owner -> encrypted to the contact",
+     "children": [
+      {
+       "type": "substep",
+       "title": "package 1 -> Alice",
+       "children": [
+        {
+         "type": "value",
+         "label": "payload 1",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "S1 = owner signature over payload 1 (opaque signed message)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "E1 = S1 encrypted to Alice",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": true
+        },
+        {
+         "type": "value",
+         "label": "reference",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": true,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "package 2 -> Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "payload 2",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "S2 = owner signature over payload 2 (opaque signed message)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "E2 = S2 encrypted to Bob",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": true
+        },
+        {
+         "type": "value",
+         "label": "reference",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": true,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "package 3 -> Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "payload 3",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "S3 = owner signature over payload 3 (opaque signed message)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "E3 = S3 encrypted to Carol",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": true
+        },
+        {
+         "type": "value",
+         "label": "reference",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": true,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "the server holds neither the master key nor any share",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "(preparation for adversary 2) a second backup, same owner key and contacts",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "device-loss",
+   "title": "SECTION 2 - The user loses the original device",
+   "children": [
+    {
+     "type": "step",
+     "title": "2.1 Delete homes/owner, K, the shares and every package",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "the original device holds nothing any more",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "recovery",
+   "title": "SECTION 3 - Recovery on a new device",
+   "children": [
+    {
+     "type": "step",
+     "title": "Recovery with Alice + Bob",
+     "children": [
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Alice (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Alice",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Alice, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Bob (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Bob, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.5 Rebuild the master key",
+       "children": [
+        {
+         "type": "value",
+         "label": "accepted share 1",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "accepted share 2",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "K = combine(shares), Lagrange at x = 0, int.to_bytes(32, 'big')",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.6 Restore the backup",
+       "children": [
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "Alice + Bob restore the original backup",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Recovery with Alice + Carol",
+     "children": [
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Alice (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Alice",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Alice, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Carol (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Carol, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.5 Rebuild the master key",
+       "children": [
+        {
+         "type": "value",
+         "label": "accepted share 1",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "accepted share 3",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "K = combine(shares), Lagrange at x = 0, int.to_bytes(32, 'big')",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.6 Restore the backup",
+       "children": [
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "Alice + Carol restore the original backup",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Recovery with Bob + Carol",
+     "children": [
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Bob (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Bob, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Carol (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Carol, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.5 Rebuild the master key",
+       "children": [
+        {
+         "type": "value",
+         "label": "accepted share 2",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "accepted share 3",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "K = combine(shares), Lagrange at x = 0, int.to_bytes(32, 'big')",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.6 Restore the backup",
+       "children": [
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "Bob + Carol restore the original backup",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Recovery while the server swaps the owner's public key",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "a swapped owner key fails the offline-note check; no contact is even asked",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "adv1",
+   "title": "ADVERSARY 1 - A curious server colludes with one contact",
+   "children": [
+    {
+     "type": "step",
+     "title": "What the server holds",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "backup ID",
+       "kind": "text",
+       "note": "",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "encrypted backup",
+       "kind": "pgp-message",
+       "note": "",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "owner public key",
+       "kind": "pgp-public-key",
+       "note": "",
+       "posted_to_server": false,
+       "value": null
+      },
+      {
+       "type": "value",
+       "label": "reference 1",
+       "kind": "json",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "contact_fpr": null,
+        "package_id": null,
+        "sha256": null
+       }
+      },
+      {
+       "type": "value",
+       "label": "reference 2",
+       "kind": "json",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "contact_fpr": null,
+        "package_id": null,
+        "sha256": null
+       }
+      },
+      {
+       "type": "value",
+       "label": "reference 3",
+       "kind": "json",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "contact_fpr": null,
+        "package_id": null,
+        "sha256": null
+       }
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "The references are only hashes of ciphertexts",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "each reference is {contact_fpr, package_id, sha256(E_i)} and nothing else",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Server + Alice",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "Alice's payload",
+       "kind": "json",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "backup_id": null,
+        "index": null,
+        "share": null
+       }
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "every candidate key K' fits a line through (0, K') and (x1, y1)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "candidate keys",
+         "kind": "table",
+         "note": "",
+         "posted_to_server": false,
+         "value": [
+          {
+           "label": "random K'",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "random K'",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "K' = 0",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "real K (the coalition can't tell)",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          }
+         ]
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "server + Alice cannot rebuild K: combine needs two points and every candidate K' fits the single share",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Server + Bob",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "Bob's payload",
+       "kind": "json",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "backup_id": null,
+        "index": null,
+        "share": null
+       }
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "every candidate key K' fits a line through (0, K') and (x2, y2)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "candidate keys",
+         "kind": "table",
+         "note": "",
+         "posted_to_server": false,
+         "value": [
+          {
+           "label": "random K'",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "random K'",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "K' = 0",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "real K (the coalition can't tell)",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          }
+         ]
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "server + Bob cannot rebuild K: combine needs two points and every candidate K' fits the single share",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Server + Carol",
+     "children": [
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "value",
+       "label": "Carol's payload",
+       "kind": "json",
+       "note": "",
+       "posted_to_server": false,
+       "value": {
+        "backup_id": null,
+        "index": null,
+        "share": null
+       }
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "every candidate key K' fits a line through (0, K') and (x3, y3)",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "candidate keys",
+         "kind": "table",
+         "note": "",
+         "posted_to_server": false,
+         "value": [
+          {
+           "label": "random K'",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "random K'",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "K' = 0",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          },
+          {
+           "label": "real K (the coalition can't tell)",
+           "candidate_key": null,
+           "slope": null,
+           "passes_through_share": null,
+           "combine_returns_candidate": null
+          }
+         ]
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "server + Carol cannot rebuild K: combine needs two points and every candidate K' fits the single share",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section",
+   "id": "adv2",
+   "title": "ADVERSARY 2 - A malicious contact",
+   "children": [
+    {
+     "type": "step",
+     "title": "2a. Bob changes his share and re-signs the payload with his own key",
+     "children": [
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Alice (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Alice",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Alice, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Bob (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified S_i sent by Bob",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Bob, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Carol (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Carol, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.5 Rebuild the master key",
+       "children": [
+        {
+         "type": "value",
+         "label": "accepted share 1",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "accepted share 3",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "K = combine(shares), Lagrange at x = 0, int.to_bytes(32, 'big')",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.6 Restore the backup",
+       "children": [
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "re-signed share: valid signature but wrong signer -> rejected",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "Carol is asked instead and the backup is restored",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2b. Bob edits the share bytes inside S_i without re-signing",
+     "children": [
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Alice (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Alice",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Alice, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Bob (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified S_i sent by Bob",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Bob, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Carol (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Carol, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.5 Rebuild the master key",
+       "children": [
+        {
+         "type": "value",
+         "label": "accepted share 1",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "accepted share 3",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "K = combine(shares), Lagrange at x = 0, int.to_bytes(32, 'big')",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.6 Restore the backup",
+       "children": [
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "edited S_i: GnuPG reports a bad signature -> rejected",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "Carol is asked instead and the backup is restored",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2c. Bob forwards his share from ANOTHER backup of the same owner",
+     "children": [
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Alice (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Alice",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Alice, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Bob (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified S_i sent by Bob",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Bob, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Carol (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Carol, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.5 Rebuild the master key",
+       "children": [
+        {
+         "type": "value",
+         "label": "accepted share 1",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "accepted share 3",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "K = combine(shares), Lagrange at x = 0, int.to_bytes(32, 'big')",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.6 Restore the backup",
+       "children": [
+        {
+         "type": "value",
+         "label": "restored backup (plaintext)",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "share from another backup: valid owner signature but wrong backup_id -> rejected",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "Carol is asked instead and the backup is restored",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2d. Alice (re-signed share) AND Bob (other backup) are malicious",
+     "children": [
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Alice (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified S_i sent by Alice",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Alice",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Alice, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Bob (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified S_i sent by Bob",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Bob, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "substep",
+       "title": "Carol handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Carol (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Carol's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Carol",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Carol, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "signature check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "valid": null,
+          "status": null,
+          "signer_fingerprint": null,
+          "offline_note_fingerprint": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.5 Rebuild the master key",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "check",
+       "description": "only one valid share: the client reports recovery impossible",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "combine() and the backup decryption are never called",
+       "passed": null
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "2e. Control: signature checking OFF, Bob changes his share",
+     "children": [
+      {
+       "type": "substep",
+       "title": "3.1 New key pair N and the offline trust anchor",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "N_pub (new device)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "N_priv (new device)",
+         "kind": "pgp-private-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "offline_note.txt, read from the printed sheet",
+         "kind": "text",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.2 Download the backup, the references and the owner's public key",
+       "children": [
+        {
+         "type": "value",
+         "label": "encrypted backup (from the server)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "reference 1 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 2 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "reference 3 (from the server)",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "contact_fpr": null,
+          "package_id": null,
+          "sha256": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "owner public key (from the server, untrusted)",
+         "kind": "pgp-public-key",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "trust anchor check",
+         "kind": "fields",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "downloaded_key_fingerprints": [
+           null
+          ],
+          "offline_note_fingerprint": null,
+          "matches": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.3 Send N_pub to the contacts",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Alice handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Alice (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Alice's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Alice",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Alice, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "Bob handles the recovery request",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "S_i held by Bob (opaque message signed by the owner)",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "modified S_i sent by Bob",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "value",
+         "label": "Bob's reply: S_i re-encrypted unchanged to N",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.4 Check the reply from Bob",
+       "children": [
+        {
+         "type": "value",
+         "label": "S_i from Bob, after decrypting the reply with N_priv",
+         "kind": "pgp-message",
+         "note": "",
+         "posted_to_server": false,
+         "value": null
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        },
+        {
+         "type": "value",
+         "label": "payload",
+         "kind": "json",
+         "note": "",
+         "posted_to_server": false,
+         "value": {
+          "backup_id": null,
+          "index": null,
+          "share": null
+         }
+        },
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.5 Rebuild the master key",
+       "children": [
+        {
+         "type": "value",
+         "label": "accepted share 1",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "accepted share 2",
+         "kind": "share",
+         "note": "point on f, y in GF(p)",
+         "posted_to_server": false,
+         "value": {
+          "x": null,
+          "y": null
+         }
+        },
+        {
+         "type": "value",
+         "label": "K = combine(shares), Lagrange at x = 0, int.to_bytes(32, 'big')",
+         "kind": "hex",
+         "note": "hex",
+         "posted_to_server": false,
+         "value": null
+        }
+       ]
+      },
+      {
+       "type": "substep",
+       "title": "3.6 Restore the backup",
+       "children": [
+        {
+         "type": "message",
+         "status": "info",
+         "text": null,
+         "posted_to_server": false
+        }
+       ]
+      },
+      {
+       "type": "message",
+       "status": "info",
+       "text": null,
+       "posted_to_server": false
+      },
+      {
+       "type": "check",
+       "description": "without signature checks the altered share yields a wrong key",
+       "passed": null
+      },
+      {
+       "type": "check",
+       "description": "... and the symmetric decryption of the backup fails",
+       "passed": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
