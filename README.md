@@ -395,3 +395,4 @@ A false recovery request (adversary 3 in the naive approach) is handled the same
 - The backup is encrypted as a PGP symmetric message, with the master key as the passphrase, instead of with AES-GCM. The task allows either.
 - In the Shamir approach, the offline note must stay authentic, though not secret: it holds only a fingerprint. The owner's signing key is lost with the device, so new backups need a new key pair and a new note.
 - The Shamir arithmetic uses Python's big integers, which are not constant-time. That is fine for a simulation, not for production code.
+- With GnuPG 2.5 or newer, the naive approach gives each key an RSA-3072 encryption subkey instead of cv25519. There, importing an exported ECDH secret subkey (cv25519 or nistp256) into another home loses its secret part: the subkey becomes a stub and decryption fails with "No secret key". Tested on Windows with GnuPG 2.5.24: 20/20 checks. With older GnuPG nothing changes.

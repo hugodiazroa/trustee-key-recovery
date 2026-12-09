@@ -291,6 +291,25 @@ def remove_tree(path: str) -> None:
         time.sleep(0.1)
 
 
+_ECDH_OK: Optional[bool] = None
+
+
+def ecdh_import_works() -> bool:
+    """True if this gpg is older than 2.5 (forced False with TKR_FORCE_RSA=1)."""
+    global _ECDH_OK
+    if _ECDH_OK is None:
+        if os.environ.get("TKR_FORCE_RSA") == "1":
+            _ECDH_OK = False
+        else:
+            out = subprocess.run(["gpg", "--version"], capture_output=True, text=True).stdout
+            try:
+                major, minor = (int(x) for x in out.split()[2].split(".")[:2])
+                _ECDH_OK = (major, minor) < (2, 5)
+            except (IndexError, ValueError):
+                _ECDH_OK = True
+    return _ECDH_OK
+
+
 class Keyring:
     """An isolated GnuPG home directory (a "device" or a scratch keyring)."""
 
@@ -346,7 +365,19 @@ class Keyring:
 
     # -- key management ----------------------------------------------------- #
     def generate(self, uid: str) -> str:
-        """Create an unprotected ed25519/cv25519 key pair; return its fingerprint."""
+        """Create an unprotected ed25519/cv25519 key pair; return its fingerprint.
+
+        With GnuPG >= 2.5 the encryption subkey is RSA-3072 instead: there, the
+        secret part of an ECDH subkey (cv25519 or nistp256) that is exported and
+        imported into another home is lost (the subkey shows up as a stub, '#'),
+        and peel_layer() could not decrypt with it."""
+        if not ecdh_import_works():
+            self._gpg("--passphrase", "", "--quick-gen-key", uid, "ed25519", "sign,cert", "never")
+            fpr = next((s.split()[2] for s in self.last_status if s.startswith("KEY_CREATED")), None)
+            if fpr is None:
+                raise GPGError("key generation did not report a fingerprint")
+            self._gpg("--passphrase", "", "--quick-add-key", fpr, "rsa3072", "encr", "never")
+            return fpr
         self._gpg("--passphrase", "", "--quick-gen-key", uid, "future-default", "default", "never")
         for s in self.last_status:
             if s.startswith("KEY_CREATED"):
